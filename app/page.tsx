@@ -60,6 +60,7 @@ const ratingOptions = ["Very satisfied", "Satisfied", "Neutral", "Dissatisfied",
 export default function Home() {
   const [consent, setConsent] = useState<"" | "yes" | "no">("")
   const [eligible, setEligible] = useState<"" | "yes" | "no">("")
+  const [detailsConfirmed, setDetailsConfirmed] = useState(false)
   const [answers, setAnswers] = useState<Answers>(initialAnswers)
   const [step, setStep] = useState(0)
   const [busy, setBusy] = useState(false)
@@ -119,6 +120,31 @@ export default function Home() {
     window.scrollTo({ top: 0, behavior: "smooth" })
   }
 
+  const beginSurvey = () => {
+    const requiredDetails = [
+      { id: "respondent-name", value: answers.name },
+      { id: "respondent-email", value: answers.email },
+      { id: "respondent-phone", value: answers.phone },
+    ]
+    const missingDetail = requiredDetails.find((detail) => !detail.value.trim())
+    if (missingDetail) {
+      setMessage("Please complete all three required contact fields to continue.")
+      document.getElementById(missingDetail.id)?.focus()
+      return
+    }
+
+    const emailInput = document.getElementById("respondent-email") as HTMLInputElement | null
+    if (emailInput && !emailInput.checkValidity()) {
+      emailInput.reportValidity()
+      return
+    }
+
+    setMessage("")
+    setDetailsConfirmed(true)
+    setStep(0)
+    window.scrollTo({ top: 0, behavior: "smooth" })
+  }
+
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     const validation = validateStep()
@@ -135,6 +161,7 @@ export default function Home() {
       setAnswers(initialAnswers)
       setConsent("")
       setEligible("")
+      setDetailsConfirmed(false)
     } catch {
       setMessage("We couldn’t submit your response just now. Please check your connection and try again.")
     } finally {
@@ -161,7 +188,7 @@ export default function Home() {
           <span className="note-label">A little of your time</span>
           <strong>5–8 <span>minutes</span></strong>
           <span className="note-rule" />
-          <span className="note-copy">Voluntary. Separate follow-up consent is optional. Adults aged 18 or over.</span>
+          <span className="note-copy">Voluntary. Contact details required. Follow-up permission optional. Adults 18+.</span>
         </aside>
       </section>
 
@@ -185,18 +212,18 @@ export default function Home() {
               <p>Your answers will contribute to a better understanding of spectacle affordability and optical care.</p>
               <button className="button button-secondary" type="button" onClick={() => setSubmitted(false)}>Return to survey</button>
             </section>
-          ) : consent !== "yes" || eligible !== "yes" ? (
+          ) : consent !== "yes" || eligible !== "yes" || !detailsConfirmed ? (
             <section className="survey-card consent-card" aria-labelledby="consent-heading">
               <div className="card-kicker"><span>PARTICIPANT INFORMATION</span><span className="kicker-dot" aria-hidden="true" /></div>
               <h2 id="consent-heading">Your choice matters.</h2>
               <p className="consent-copy">This academic study asks about your latest spectacle purchase and the service you received. Taking part is voluntary. You may stop before submitting, and there is no payment for participation.</p>
-              <div className="privacy-box"><strong>Before you agree</strong><p id="contact-disclosure">Contact permission is separate from survey participation and isn’t required. If you opt in and provide details, they’ll be stored with your answers, visible only to authorised researchers, and used only for study-related follow-up. Your response won’t be anonymous when you opt in. You may leave any contact field blank.</p></div>
+              <div className="privacy-box"><strong>Before you agree</strong><p id="contact-disclosure">Name, email address, and phone number are required to participate and will be stored with your answers. Only authorised researchers can view them, so responses are identifiable even if you don’t opt into follow-up. The separate optional permission below controls whether researchers may contact you about this study.</p></div>
               <fieldset className="field choice-field consent-question">
                 <legend>Do you agree to take part in this survey?</legend>
                 <div className="choice-list choice-list-inline">
                   {[{ value: "yes", label: "Yes, I agree" }, { value: "no", label: "No, I don’t agree" }].map((option) => (
                     <label className={`choice choice-tile ${consent === option.value ? "choice-selected" : ""}`} key={option.value}>
-                      <input type="radio" name="consent" value={option.value} checked={consent === option.value} onChange={() => { const nextConsent = option.value as "yes" | "no"; setConsent(nextConsent); if (nextConsent === "no") { setEligible(""); update("contact_consent", false); update("name", ""); update("email", ""); update("phone", "") }; setMessage("") }} />
+                      <input type="radio" name="consent" value={option.value} checked={consent === option.value} onChange={() => { const nextConsent = option.value as "yes" | "no"; setConsent(nextConsent); if (nextConsent === "no") { setEligible(""); setDetailsConfirmed(false); update("contact_consent", false); update("name", ""); update("email", ""); update("phone", "") }; setMessage("") }} />
                       <span>{option.label}</span>
                     </label>
                   ))}
@@ -204,42 +231,45 @@ export default function Home() {
               </fieldset>
               {consent === "no" ? <div className="inline-note" role="status">Thank you for considering the study. No response has been recorded.</div> : consent === "yes" ? (
                 <div className="eligibility-block">
-                  <fieldset className="field contact-permission">
-                    <legend>Separate contact permission <span className="optional">Optional</span></legend>
-                    <p id="contact-permission-description">You can take part without agreeing to follow-up. If unchecked, no contact details will be collected.</p>
-                    <label className="choice contact-permission-choice">
-                      <input type="checkbox" checked={answers.contact_consent} aria-describedby="contact-permission-description" onChange={(event) => { const allowed = event.target.checked; update("contact_consent", allowed); if (!allowed) { update("name", ""); update("email", ""); update("phone", "") } }} />
-                      <span>I agree to be contacted about this study using the details I provide.</span>
-                    </label>
-                  </fieldset>
-                  {answers.contact_consent && <div className="contact-fields" aria-label="Optional contact details">
-                    <div className="contact-heading"><h3>Your contact details <span className="optional">Optional</span></h3><p>Only provide the details you’re comfortable sharing.</p></div>
-                    <div className="field">
-                      <label htmlFor="respondent-name">Name <span className="optional">Optional</span></label>
-                      <input id="respondent-name" type="text" autoComplete="name" maxLength={120} aria-describedby="contact-disclosure" value={answers.name} onChange={(event) => update("name", event.target.value)} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="respondent-email">Email address <span className="optional">Optional</span></label>
-                      <input id="respondent-email" type="email" autoComplete="email" maxLength={254} aria-describedby="contact-disclosure" value={answers.email} onChange={(event) => update("email", event.target.value)} />
-                    </div>
-                    <div className="field">
-                      <label htmlFor="respondent-phone">Phone number <span className="optional">Optional</span></label>
-                      <input id="respondent-phone" type="tel" autoComplete="tel" maxLength={40} aria-describedby="contact-disclosure" value={answers.phone} onChange={(event) => update("phone", event.target.value)} />
-                    </div>
-                  </div>}
                   <fieldset className="field choice-field">
                     <legend>Are you 18 years of age or older?</legend>
                     <div className="choice-list choice-list-inline">
                       {[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }].map((option) => (
                         <label className={`choice choice-tile ${eligible === option.value ? "choice-selected" : ""}`} key={option.value}>
-                          <input type="radio" name="eligibility" value={option.value} checked={eligible === option.value} onChange={() => { const nextEligibility = option.value as "yes" | "no"; setEligible(nextEligibility); if (nextEligibility === "no") { update("contact_consent", false); update("name", ""); update("email", ""); update("phone", "") }; setMessage("") }} />
+                          <input type="radio" name="eligibility" value={option.value} checked={eligible === option.value} onChange={() => { const nextEligibility = option.value as "yes" | "no"; setEligible(nextEligibility); if (nextEligibility === "no") { setDetailsConfirmed(false); update("contact_consent", false); update("name", ""); update("email", ""); update("phone", "") }; setMessage("") }} />
                           <span>{option.label}</span>
                         </label>
                       ))}
                     </div>
                   </fieldset>
                   {eligible === "no" && <div className="inline-note" role="status">This study is limited to adults aged 18 or over. Thank you for your interest.</div>}
-                  {eligible === "yes" && <button className="button" type="button" onClick={() => { setStep(0); setMessage(""); window.scrollTo({ top: 0, behavior: "smooth" }) }}>Begin survey <span aria-hidden="true">→</span></button>}
+                  {eligible === "yes" && <>
+                    <div className="contact-fields" aria-label="Required participant details">
+                      <div className="contact-heading"><h3>Required participant details</h3><p>All three fields are needed to take part. Your response will be identifiable.</p></div>
+                      <div className="field">
+                        <label htmlFor="respondent-name">Name <span className="required">Required</span></label>
+                        <input id="respondent-name" type="text" autoComplete="name" maxLength={120} required aria-describedby="contact-disclosure" value={answers.name} onChange={(event) => update("name", event.target.value)} />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="respondent-email">Email address <span className="required">Required</span></label>
+                        <input id="respondent-email" type="email" autoComplete="email" maxLength={254} required aria-describedby="contact-disclosure" value={answers.email} onChange={(event) => update("email", event.target.value)} />
+                      </div>
+                      <div className="field">
+                        <label htmlFor="respondent-phone">Phone number <span className="required">Required</span></label>
+                        <input id="respondent-phone" type="tel" autoComplete="tel" maxLength={40} required aria-describedby="contact-disclosure" value={answers.phone} onChange={(event) => update("phone", event.target.value)} />
+                      </div>
+                    </div>
+                    <fieldset className="field contact-permission">
+                      <legend>Permission to contact you <span className="optional">Optional</span></legend>
+                      <p id="contact-permission-description">Your details are collected either way. This separate choice only decides whether researchers may contact you for study-related follow-up.</p>
+                      <label className="choice contact-permission-choice">
+                        <input type="checkbox" checked={answers.contact_consent} aria-describedby="contact-permission-description" onChange={(event) => update("contact_consent", event.target.checked)} />
+                        <span>I agree to be contacted about this study using the details I provided.</span>
+                      </label>
+                    </fieldset>
+                    {message && <p className="form-message" role="alert">{message}</p>}
+                    <button className="button" type="button" onClick={beginSurvey}>Begin survey <span aria-hidden="true">→</span></button>
+                  </>}
                 </div>
               ) : null}
             </section>
