@@ -9,7 +9,7 @@ import { getSupabase } from "../../lib/supabase"
 type SurveyRow = {
   id: string
   created_at: string
-  answers: Record<string, string>
+  answers: Record<string, string | boolean>
 }
 
 type DashboardResult = {
@@ -55,9 +55,10 @@ export default function Admin() {
   }
 
   function downloadCsv() {
-    const columns = ["Submitted at", "Name", "Email", "Phone", "Age", "Gender", "Provider", "Purchase cost", "Affordability", "Vision", "Comfort", "Service communication", "Recommendation score", "Repurchase intention"]
+    const columns = ["Submitted at", "Contact follow-up consent", "Name", "Email", "Phone", "Age", "Gender", "Provider", "Purchase cost", "Affordability", "Vision", "Comfort", "Service communication", "Recommendation score", "Repurchase intention"]
     const values = rows.map((row) => [
       row.created_at,
+      row.answers.contact_consent ? "Yes" : "No",
       row.answers.name,
       row.answers.email,
       row.answers.phone,
