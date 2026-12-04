@@ -5,6 +5,9 @@ import Link from "next/link"
 import { getSupabase } from "../lib/supabase"
 
 type Answers = {
+  name: string
+  email: string
+  phone: string
   age: string
   gender: string
   education: string
@@ -40,6 +43,7 @@ type Answers = {
 }
 
 const initialAnswers: Answers = {
+  name: "", email: "", phone: "",
   age: "", gender: "", education: "", occupation: "", residence: "",
   provider: "", purchase_when: "", spectacle_type: "", cost: "", payment: "",
   factors: [], affordability: "", first_provider: "", wear: "", vision: "",
@@ -155,7 +159,7 @@ export default function Home() {
           <span className="note-label">A little of your time</span>
           <strong>5–8 <span>minutes</span></strong>
           <span className="note-rule" />
-          <span className="note-copy">Voluntary, confidential, and for adults aged 18 or over.</span>
+          <span className="note-copy">Voluntary. Contact details are optional. Adults aged 18 or over.</span>
         </aside>
       </section>
 
@@ -167,7 +171,7 @@ export default function Home() {
             <li>How dispensing and after-care can improve</li>
             <li>What earns trust, loyalty, and a recommendation</li>
           </ul>
-          <p className="privacy-note"><span className="privacy-mark" aria-hidden="true">i</span> Please don’t include names or other identifying details in your answers.</p>
+          <p className="privacy-note"><span className="privacy-mark" aria-hidden="true">i</span> Keep names and identifying details out of open-text answers.</p>
         </aside>
 
         <div className="survey-column">
@@ -183,14 +187,14 @@ export default function Home() {
             <section className="survey-card consent-card" aria-labelledby="consent-heading">
               <div className="card-kicker"><span>PARTICIPANT INFORMATION</span><span className="kicker-dot" aria-hidden="true" /></div>
               <h2 id="consent-heading">Your choice matters.</h2>
-              <p className="consent-copy">This academic study asks about your latest spectacle purchase and the service you received. Taking part is your choice. You can leave at any point before submitting, and there is no payment for participation.</p>
-              <div className="privacy-box"><strong>Your privacy</strong><p>We don’t ask for your name or contact details. Responses are stored securely and reviewed by the authorised research team. Findings may be reported in summary form.</p></div>
+              <p className="consent-copy">This academic study asks about your latest spectacle purchase and the service you received. Taking part is voluntary. You may stop before submitting, and there is no payment for participation.</p>
+              <div className="privacy-box"><strong>Before you agree</strong><p id="contact-disclosure">Name, email address, and phone number are optional. If you provide any, they’ll be stored with your survey answers, visible only to authorised researchers, and used only for study-related follow-up. Your response won’t be anonymous when you include contact details. You may leave any field blank.</p></div>
               <fieldset className="field choice-field consent-question">
                 <legend>Do you agree to take part in this survey?</legend>
                 <div className="choice-list choice-list-inline">
                   {[{ value: "yes", label: "Yes, I agree" }, { value: "no", label: "No, I don’t agree" }].map((option) => (
                     <label className={`choice choice-tile ${consent === option.value ? "choice-selected" : ""}`} key={option.value}>
-                      <input type="radio" name="consent" value={option.value} checked={consent === option.value} onChange={() => { setConsent(option.value as "yes" | "no"); setMessage("") }} />
+                      <input type="radio" name="consent" value={option.value} checked={consent === option.value} onChange={() => { const nextConsent = option.value as "yes" | "no"; setConsent(nextConsent); if (nextConsent === "no") { setEligible(""); update("name", ""); update("email", ""); update("phone", "") }; setMessage("") }} />
                       <span>{option.label}</span>
                     </label>
                   ))}
@@ -198,12 +202,27 @@ export default function Home() {
               </fieldset>
               {consent === "no" ? <div className="inline-note" role="status">Thank you for considering the study. No response has been recorded.</div> : consent === "yes" ? (
                 <div className="eligibility-block">
+                  <div className="contact-fields" aria-label="Optional contact details">
+                    <div className="contact-heading"><h3>Optional contact details</h3><p>Only share details if you’re comfortable being contacted about this study.</p></div>
+                    <div className="field">
+                      <label htmlFor="respondent-name">Name <span className="optional">Optional</span></label>
+                      <input id="respondent-name" type="text" autoComplete="name" maxLength={120} aria-describedby="contact-disclosure" value={answers.name} onChange={(event) => update("name", event.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="respondent-email">Email address <span className="optional">Optional</span></label>
+                      <input id="respondent-email" type="email" autoComplete="email" maxLength={254} aria-describedby="contact-disclosure" value={answers.email} onChange={(event) => update("email", event.target.value)} />
+                    </div>
+                    <div className="field">
+                      <label htmlFor="respondent-phone">Phone number <span className="optional">Optional</span></label>
+                      <input id="respondent-phone" type="tel" autoComplete="tel" maxLength={40} aria-describedby="contact-disclosure" value={answers.phone} onChange={(event) => update("phone", event.target.value)} />
+                    </div>
+                  </div>
                   <fieldset className="field choice-field">
                     <legend>Are you 18 years of age or older?</legend>
                     <div className="choice-list choice-list-inline">
                       {[{ value: "yes", label: "Yes" }, { value: "no", label: "No" }].map((option) => (
                         <label className={`choice choice-tile ${eligible === option.value ? "choice-selected" : ""}`} key={option.value}>
-                          <input type="radio" name="eligibility" value={option.value} checked={eligible === option.value} onChange={() => { setEligible(option.value as "yes" | "no"); setMessage("") }} />
+                          <input type="radio" name="eligibility" value={option.value} checked={eligible === option.value} onChange={() => { const nextEligibility = option.value as "yes" | "no"; setEligible(nextEligibility); if (nextEligibility === "no") { update("name", ""); update("email", ""); update("phone", "") }; setMessage("") }} />
                           <span>{option.label}</span>
                         </label>
                       ))}

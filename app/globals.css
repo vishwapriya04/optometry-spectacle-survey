@@ -69,10 +69,10 @@ h1, h2, h3, h4, p { margin-top: 0; }
 .required, .optional { color: var(--muted); font-size: 11px; font-weight: 450; }
 .required::before { content: '• '; color: var(--primary); }
 .optional { font-weight: 400; }
-select, textarea { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--border); border-radius: 9px; background-color: var(--surface); color: var(--foreground); transition: border-color .18s ease, box-shadow .18s ease; }
+input:not([type="radio"]):not([type="checkbox"]), select, textarea { width: 100%; min-height: 48px; padding: 11px 13px; border: 1px solid var(--border); border-radius: 9px; background-color: var(--surface); color: var(--foreground); transition: border-color .18s ease, box-shadow .18s ease; }
 select { cursor: pointer; }
-select:hover, textarea:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
-select:focus, textarea:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent); }
+input:not([type="radio"]):not([type="checkbox"]):hover, select:hover, textarea:hover { border-color: color-mix(in srgb, var(--primary) 45%, var(--border)); }
+input:not([type="radio"]):not([type="checkbox"]):focus, select:focus, textarea:focus { border-color: var(--primary); outline: none; box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 10%, transparent); }
 textarea { min-height: 96px; resize: vertical; }
 select:invalid { color: var(--muted); }
 .choice-list { display: flex; flex-wrap: wrap; gap: 9px; }
@@ -85,6 +85,10 @@ select:invalid { color: var(--muted); }
 .consent-question legend { margin-bottom: 11px; }
 .eligibility-block { margin-top: 22px; padding-top: 19px; border-top: 1px solid var(--border); }
 .eligibility-block .field { margin-bottom: 17px; }
+.contact-fields { margin-bottom: 24px; }
+.contact-heading { margin: 0 0 18px; }
+.contact-heading h3 { margin: 0 0 4px; font-size: 15px; font-weight: 650; }
+.contact-heading p { margin: 0; color: var(--muted); font-size: 12px; }
 .inline-note, .form-message { padding: 12px 14px; border: 1px solid var(--border); border-radius: 8px; background: var(--background); color: var(--foreground); font-size: 13px; line-height: 1.5; }
 .inline-note { margin: 14px 0 0; }
 
@@ -103,10 +107,10 @@ select:invalid { color: var(--muted); }
 .section-index { flex: 0 0 30px; width: 30px; height: 30px; display: grid; place-items: center; border-radius: 50%; background: var(--accent); color: var(--foreground); font-family: Georgia, serif; font-size: 15px; }
 .section-heading h3 { margin: 1px 0 4px; font-size: 18px; line-height: 1.3; letter-spacing: -.025em; font-weight: 620; }
 .section-heading p { margin: 0; color: var(--muted); font-size: 12px; }
-.form-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; }
+.form-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0; }
 .question-panel { min-height: 280px; }
 .factor-field { margin-top: 4px; }
-.check-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.check-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .check-choice { min-height: 40px; }
 .check-choice input { accent-color: var(--primary); }
 .loyalty-block { margin: 24px 0 22px; padding-top: 20px; border-top: 1px solid var(--border); }

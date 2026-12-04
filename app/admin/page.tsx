@@ -55,9 +55,12 @@ export default function Admin() {
   }
 
   function downloadCsv() {
-    const columns = ["Submitted at", "Age", "Gender", "Provider", "Purchase cost", "Affordability", "Vision", "Comfort", "Service communication", "Recommendation score", "Repurchase intention"]
+    const columns = ["Submitted at", "Name", "Email", "Phone", "Age", "Gender", "Provider", "Purchase cost", "Affordability", "Vision", "Comfort", "Service communication", "Recommendation score", "Repurchase intention"]
     const values = rows.map((row) => [
       row.created_at,
+      row.answers.name,
+      row.answers.email,
+      row.answers.phone,
       row.answers.age,
       row.answers.gender,
       row.answers.provider,
@@ -115,7 +118,7 @@ export default function Admin() {
           <section className="panel">
             <h2>Collected responses</h2>
             <button className="btn" type="button" onClick={downloadCsv} disabled={!rows.length}>Download CSV</button>
-            <p className="muted">Responses are shown newest first. Keep this dashboard and downloaded records restricted to authorised researchers.</p>
+            <p className="muted">Responses are shown newest first. CSV exports can include optional contact details; keep downloads restricted to authorised researchers.</p>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
                 <caption className="muted" style={{ textAlign: "left", paddingBottom: 8 }}>Patient survey responses</caption>
