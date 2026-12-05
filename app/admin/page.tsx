@@ -169,7 +169,7 @@ export default function Admin() {
           <section className="panel">
             <h2>Collected responses</h2>
             <button className="btn" type="button" onClick={downloadCsv} disabled={!rows.length}>Download CSV</button>
-            <p className="muted">Responses are shown newest first. CSV exports can include optional contact details; keep downloads restricted to authorised researchers.</p>
+            <p className="muted">Responses are shown newest first. CSV exports include required contact details; keep downloads restricted to authorised researchers.</p>
             <div style={{ overflowX: "auto" }}>
               <table style={{ width: "100%", borderCollapse: "collapse", fontSize: 14 }}>
                 <caption className="muted" style={{ textAlign: "left", paddingBottom: 8 }}>Patient survey responses</caption>
