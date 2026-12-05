@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect } from "react"
+import { useEffect, useState } from "react"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
 import useSWR from "swr"
@@ -15,21 +15,23 @@ type SurveyRow = {
 type DashboardResult = {
   status: "signed-out" | "unauthorized" | "ready"
   rows: SurveyRow[]
+  googleSheetId: string | null
+  googleSheetUrl: string | null
 }
 
 async function loadDashboard(): Promise<DashboardResult> {
   const supabase = getSupabase()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return { status: "signed-out", rows: [] }
+  if (!user) return { status: "signed-out", rows: [], googleSheetId: null, googleSheetUrl: null }
 
   const { data: admin, error: adminError } = await supabase
     .from("survey_admins")
-    .select("user_id")
+    .select("user_id,google_sheet_id,google_sheet_url")
     .eq("user_id", user.id)
     .maybeSingle()
 
   if (adminError) throw new Error("Unable to verify researcher access.")
-  if (!admin) return { status: "unauthorized", rows: [] }
+  if (!admin) return { status: "unauthorized", rows: [], googleSheetId: null, googleSheetUrl: null }
 
   const { data, error } = await supabase
     .from("survey_responses")
@@ -37,13 +39,21 @@ async function loadDashboard(): Promise<DashboardResult> {
     .order("created_at", { ascending: false })
 
   if (error) throw new Error("Unable to load survey responses.")
-  return { status: "ready", rows: (data ?? []) as SurveyRow[] }
+  return {
+    status: "ready",
+    rows: (data ?? []) as SurveyRow[],
+    googleSheetId: admin.google_sheet_id,
+    googleSheetUrl: admin.google_sheet_url,
+  }
 }
 
 export default function Admin() {
   const router = useRouter()
-  const { data, error, isLoading } = useSWR<DashboardResult>("survey-admin-dashboard", loadDashboard)
+  const { data, error, isLoading, isValidating, mutate } = useSWR<DashboardResult>("survey-admin-dashboard", loadDashboard)
   const rows = data?.rows ?? []
+  const [sheetBusy, setSheetBusy] = useState(false)
+  const [sheetMessage, setSheetMessage] = useState("")
+  const [sheetAuthorizationUrl, setSheetAuthorizationUrl] = useState("")
 
   useEffect(() => {
     if (data?.status === "signed-out") router.replace("/login")
@@ -52,6 +62,36 @@ export default function Admin() {
   async function logout() {
     await getSupabase().auth.signOut()
     router.replace("/login")
+  }
+
+  async function syncGoogleSheet() {
+    setSheetBusy(true)
+    setSheetMessage("")
+    setSheetAuthorizationUrl("")
+    try {
+      const response = await fetch("/api/admin/google-sheets/sync", { method: "POST" })
+      const result = await response.json() as { error?: string; authorizationUrl?: string; spreadsheetId?: string; spreadsheetUrl?: string; responseCount?: number }
+
+      if (result.authorizationUrl) {
+        setSheetAuthorizationUrl(result.authorizationUrl)
+        setSheetMessage("Authorize Google Sheets, then return and sync again.")
+        return
+      }
+      if (!response.ok || !result.spreadsheetId || !result.spreadsheetUrl) {
+        throw new Error("Google Sheets sync failed.")
+      }
+
+      await mutate(data ? {
+        ...data,
+        googleSheetId: result.spreadsheetId,
+        googleSheetUrl: result.spreadsheetUrl,
+      } : data, false)
+      setSheetMessage(`Synced ${result.responseCount ?? 0} responses to Google Sheets.`)
+    } catch {
+      setSheetMessage("Unable to sync responses right now. Please try again.")
+    } finally {
+      setSheetBusy(false)
+    }
   }
 
   function downloadCsv() {
@@ -88,7 +128,7 @@ export default function Admin() {
   const detractors = rows.filter((row) => Number(row.answers.recommend) <= 6).length
   const netPromoterScore = rows.length ? Math.round(100 * (promoters - detractors) / rows.length) : 0
 
-  if (isLoading || data?.status === "signed-out") {
+  if (isLoading || isValidating || data?.status === "signed-out") {
     return <main className="wrap"><section className="panel" role="status">Loading researcher dashboard…</section></main>
   }
 
@@ -116,6 +156,16 @@ export default function Admin() {
             <div className="stat"><span>Detractors (0–6)</span><strong>{detractors}</strong></div>
             <div className="stat"><span>Net Promoter Score</span><strong>{netPromoterScore}</strong></div>
           </div>
+          <section className="panel" aria-labelledby="google-sheets-heading">
+            <h2 id="google-sheets-heading">Google Sheets</h2>
+            <p className="muted">Responses remain in Supabase. Sync copies the full response set, including required contact details, to a sheet in your connected Google account. Google Drive sharing settings control access to that copy.</p>
+            {data?.googleSheetUrl && <p><a href={data.googleSheetUrl} target="_blank" rel="noopener noreferrer">Open your response sheet</a></p>}
+            <button className="btn" type="button" onClick={syncGoogleSheet} disabled={sheetBusy}>
+              {sheetBusy ? "Syncing…" : data?.googleSheetId ? "Sync current responses" : "Create Google Sheet and sync"}
+            </button>
+            {sheetAuthorizationUrl && <p><a href={sheetAuthorizationUrl} target="_blank" rel="noopener noreferrer">Authorize Google Sheets access</a></p>}
+            {sheetMessage && <p className="muted" role="status">{sheetMessage}</p>}
+          </section>
           <section className="panel">
             <h2>Collected responses</h2>
             <button className="btn" type="button" onClick={downloadCsv} disabled={!rows.length}>Download CSV</button>

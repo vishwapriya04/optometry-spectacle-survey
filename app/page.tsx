@@ -217,7 +217,7 @@ export default function Home() {
               <div className="card-kicker"><span>PARTICIPANT INFORMATION</span><span className="kicker-dot" aria-hidden="true" /></div>
               <h2 id="consent-heading">Your choice matters.</h2>
               <p className="consent-copy">This academic study asks about your latest spectacle purchase and the service you received. Taking part is voluntary. You may stop before submitting, and there is no payment for participation.</p>
-              <div className="privacy-box"><strong>Before you agree</strong><p id="contact-disclosure">Name, email address, and phone number are required to participate and will be stored with your answers. Only authorised researchers can view them, so responses are identifiable even if you don’t opt into follow-up. The separate optional permission below controls whether researchers may contact you about this study.</p></div>
+              <div className="privacy-box"><strong>Before you agree</strong><p id="contact-disclosure">Name, email address, and phone number are required to participate and stored with your answers. Responses are identifiable and visible to authorised researchers. An authorised researcher may sync responses to their Google Sheet; Google Drive sharing settings then apply. The separate optional permission below controls whether researchers may contact you.</p></div>
               <fieldset className="field choice-field consent-question">
                 <legend>Do you agree to take part in this survey?</legend>
                 <div className="choice-list choice-list-inline">
